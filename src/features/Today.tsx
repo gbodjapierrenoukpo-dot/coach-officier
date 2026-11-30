@@ -4,7 +4,8 @@ import { db, patchDay, emptyDay, type DayLog } from '../db/db'
 import { useApp, useT, useSubject } from '../core/i18n'
 import { buildDay, inSundayBlock, type DayPlan } from '../core/dayEngine'
 import { RULES, flipSportAnchor } from '../core/rules'
-import { today, addDays, nowMin, toMin, fromMin, dayName, shortDate, hLabel } from '../core/time'
+import { today, addDays, nowMin, toMin, fromMin, dayName, shortDate, hLabel, mondayOf } from '../core/time'
+import { challengeOf } from './Discipline'
 import { dueReviews } from '../core/srs'
 import { useNow } from '../core/useNow'
 import { go } from '../core/router'
@@ -14,11 +15,12 @@ import { InstallCard } from '../ui/InstallCard'
 type Action =
   | { k: 'sleep' } | { k: 'blocked' } | { k: 'chooseEnd' } | { k: 'inClass' } | { k: 'slot' } | { k: 'sport' }
   | { k: 'journal'; n: number } | { k: 'review'; n: number } | { k: 'quiz' } | { k: 'goals' } | { k: 'reading' }
-  | { k: 'bed' } | { k: 'done' } | { k: 'ready' }
+  | { k: 'bed' } | { k: 'done' } | { k: 'ready' } | { k: 'discipline' } | { k: 'weekly' }
 
-function nextAction(m: number, p: DayPlan, log: DayLog, missingJournal: number, due: number, quizDone: boolean): Action {
+function nextAction(m: number, p: DayPlan, log: DayLog, missingJournal: number, due: number, quizDone: boolean, weeklyDone: boolean): Action {
   if (log.bedAt) return { k: 'done' }
   if (m < toMin(p.wake)) return { k: 'sleep' }
+  if (p.sunday && !weeklyDone && m < toMin(RULES.sundayBlocked.start)) return { k: 'weekly' }
   if (inSundayBlock(p.date, m)) return { k: 'blocked' }
   if (m >= toMin(RULES.bedReminders[0])) return { k: 'bed' }
   if (p.classDay && !p.end) return { k: 'chooseEnd' }
@@ -30,6 +32,7 @@ function nextAction(m: number, p: DayPlan, log: DayLog, missingJournal: number, 
   if (!quizDone) return { k: 'quiz' }
   if (log.goals.length === 0) return { k: 'goals' }
   if (!log.reading) return { k: 'reading' }
+  if (!log.discipline && m >= toMin('20:00')) return { k: 'discipline' }
   return { k: 'ready' }
 }
 
@@ -49,24 +52,25 @@ export default function Today() {
   const m = nowMin(now)
 
   const data = useLiveQuery(async () => {
-    const [entries, log, lessons, due, attempts, days] = await Promise.all([
+    const [entries, log, lessons, due, attempts, days, week] = await Promise.all([
       db.schedule.where('date').equals(d).toArray(),
       db.days.get(d),
       db.lessons.where('date').equals(d).toArray(),
       dueReviews(d),
       db.attempts.where('date').equals(d).count(),
       db.days.toArray(),
+      db.weeks.get(mondayOf(d)),
     ])
-    return { entries, log: log ?? emptyDay(d), lessons, due: due.length, quizDone: attempts > 0, days }
+    return { entries, log: log ?? emptyDay(d), lessons, due: due.length, quizDone: attempts > 0, days, weeklyDone: !!week }
   }, [d])
   if (!data) return null
 
-  const { entries, log, lessons, due, quizDone, days } = data
+  const { entries, log, lessons, due, quizDone, days, weeklyDone } = data
   const plan = buildDay(d, settings, entries, log)
   const loggedSubjects = new Set(lessons.map((l) => l.subjectId))
   const todaySubjects = [...new Set(plan.classes.map((c) => c.subjectId))]
   const missing = todaySubjects.filter((s) => !loggedSubjects.has(s)).length
-  const action = nextAction(m, plan, log, missing, due, quizDone)
+  const action = nextAction(m, plan, log, missing, due, quizDone, weeklyDone)
   const left = toMin(plan.bedtime) - m
   const nextClass = plan.classes.find((c) => toMin(c.end) > m)
 
@@ -90,6 +94,11 @@ export default function Today() {
         <SportStat plan={plan} />
         <Stat label={tr('Lecture', 'Чтение')} value={`${log.reading ? '✓' : '○'} ${streak(days, d)}j`} />
       </div>
+
+      <Card>
+        <Label>{tr('Défi du jour', 'Вызов дня')}</Label>
+        <Check on={!!log.challengeDone} onClick={() => patchDay(d, { challengeDone: !log.challengeDone })}>{tr(...challengeOf(d))}</Check>
+      </Card>
 
       <Goals log={log} />
 
@@ -171,9 +180,15 @@ function PrimaryAction({ a, plan, log, nextClassName }: { a: Action; plan: DayPl
       <Btn v="primary" big onClick={() => patchDay(d, { reading: true })}>{tr('Lecture faite', 'Чтение выполнено')}</Btn>)
     case 'bed': {
       const open = log.goals.filter((g) => !g.done).length
+      if (!log.discipline) return hero(tr('Au lit — après le journal du soir.', 'Отбой — после вечернего журнала.'), tr('3 questions, 1 minute.', '3 вопроса, 1 минута.'),
+        <div className="grid gap-2"><Btn v="primary" big onClick={() => go('/discipline')}>{tr('Journal du soir', 'Вечерний журнал')}</Btn><Btn onClick={() => patchDay(d, { bedAt: fromMin(nowMin()) })}>{tr('Me coucher sans le faire', 'Лечь без журнала')}</Btn></div>)
       return hero(tr('Au lit.', 'Отбой.'), open ? tr(`${open} objectif(s) non validé(s). Sois honnête, puis dors.`, `Невыполненных задач: ${open}. Будь честен — и спать.`) : tr(`Coucher au plus tard ${hLabel(plan.bedtime)}.`, `Отбой не позже ${plan.bedtime}.`),
         <Btn v="primary" big onClick={() => patchDay(d, { bedAt: fromMin(nowMin()) })}>{tr('Je me couche maintenant', 'Ложусь сейчас')}</Btn>)
     }
+    case 'discipline': return hero(tr('Journal du soir · 3 questions', 'Вечерний журнал · 3 вопроса'), tr('Parole tenue ? Sang-froid ? Où être plus ferme ?', 'Сдержал слово? Хладнокровие? Где быть твёрже?'),
+      <Btn v="primary" big onClick={() => go('/discipline')}>{tr('Répondre', 'Ответить')}</Btn>)
+    case 'weekly': return hero(tr('Bilan hebdomadaire', 'Итоги недели'), tr('Dimanche matin : 5 minutes pour clore la semaine.', 'Воскресное утро: 5 минут, чтобы закрыть неделю.'),
+      <Btn v="primary" big onClick={() => go('/weekly')}>{tr('Faire le bilan', 'Подвести итоги')}</Btn>)
     case 'done': return hero(tr('Journée close.', 'День завершён.'), tr(`Couché à ${log.bedAt}. Réveil ${hLabel(plan.wake)}.`, `Отбой в ${log.bedAt}. Подъём ${plan.wake}.`))
     case 'ready': return hero(tr('Tout est fait.', 'Всё выполнено.'), tr(`Prépare demain. Coucher ${hLabel(plan.bedtime)}.`, `Подготовься к завтра. Отбой ${plan.bedtime}.`))
   }

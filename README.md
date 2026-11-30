@@ -2,6 +2,12 @@
 
 Coach personnel quotidien (FR/RU), hors ligne, sans compte. React + Tailwind + IndexedDB (Dexie).
 
+## Modules
+
+1. Aujourd'hui · 2. Planning · 3. Journal de cours (révisions J+1/3/7/21) · 4. Quiz flash · 5. Déchiffrement (5 niveaux, scènes SVG originales) · 6. SIG (QGIS, ArcGIS, ГИС Панорама) · 7. Projet Web/IA · 8. Discipline & leadership · 9. Statistiques · 10. Notifications + calendrier .ics
+
+Déploiement automatique : chaque push sur `main` publie sur GitHub Pages (.github/workflows/deploy.yml).
+
 ## Commandes
 
 ```

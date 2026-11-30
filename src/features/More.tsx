@@ -4,14 +4,16 @@ import { useApp, useT } from '../core/i18n'
 import { today } from '../core/time'
 import { Btn, Card, Label, Screen, Field, inputCls } from '../ui/kit'
 import { InstallCard } from '../ui/InstallCard'
+import { go } from '../core/router'
 
-const SOON = [
-  ['Déchiffrement topographique', 'Топографическое дешифрирование'],
-  ['SIG — compétences', 'ГИС — навыки'],
-  ['Projet Web / IA', 'Проект Web / ИИ'],
-  ['Discipline & leadership', 'Дисциплина и лидерство'],
-  ['Statistiques', 'Статистика'],
-  ['Notifications', 'Уведомления'],
+const MODULES: [string, string, string, string][] = [
+  ['/decoding', '◈', 'Déchiffrement topographique', 'Топографическое дешифрирование'],
+  ['/gis', '⌖', 'SIG — QGIS · ArcGIS · Панорама', 'ГИС — QGIS · ArcGIS · Панорама'],
+  ['/web', '⌘', 'Projet Web / IA (week-end)', 'Проект Web / ИИ (выходные)'],
+  ['/discipline', '▲', 'Discipline & leadership', 'Дисциплина и лидерство'],
+  ['/weekly', '☷', 'Bilan hebdomadaire', 'Итоги недели'],
+  ['/stats', '▮', 'Statistiques', 'Статистика'],
+  ['/notifications', '◔', 'Notifications & alarmes', 'Уведомления и будильники'],
 ]
 
 export default function More() {
@@ -35,7 +37,17 @@ export default function More() {
   }
 
   return (
-    <Screen sub={tr('Réglages', 'Настройки')} title={tr('Plus', 'Ещё')}>
+    <Screen sub={tr('Modules et réglages', 'Модули и настройки')} title={tr('Plus', 'Ещё')}>
+      <div className="grid gap-2">
+        {MODULES.map(([to, icon, fr, ru]) => (
+          <button key={to} onClick={() => go(to)} className="flex items-center gap-4 rounded-2xl bg-surface border border-line px-4 min-h-14 text-left active:bg-surface2">
+            <span className="text-gold text-xl w-6 text-center">{icon}</span>
+            <span className="min-w-0"><span className="block">{lang === 'ru' ? ru : fr}</span></span>
+            <span className="ml-auto text-mute">›</span>
+          </button>
+        ))}
+      </div>
+
       <InstallCard always />
 
       <Card>
@@ -72,10 +84,10 @@ export default function More() {
       </Card>
 
       <Card>
-        <Label>{tr('Modules à venir', 'Скоро')}</Label>
-        {SOON.map(([fr, ru]) => <div key={fr} className="min-h-10 flex items-center text-mute">{lang === 'ru' ? ru : fr}</div>)}
+        <Label>{tr('À propos', 'О приложении')}</Label>
+        <p className="text-sm text-mute">{tr('Signes et images du module Déchiffrement : dessins originaux simplifiés, à vérifier avec le recueil officiel des signes conventionnels.', 'Знаки и снимки модуля «Дешифрирование» — упрощённые авторские рисунки; сверяй с официальным сборником условных знаков.')}</p>
       </Card>
-      <p className="text-center text-xs text-mute py-2">Coach Officier · v0.1 MVP</p>
+      <p className="text-center text-xs text-mute py-2">Coach Officier · v1.0</p>
     </Screen>
   )
 }

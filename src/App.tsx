@@ -9,6 +9,16 @@ import { WeekView, EntryEdit, SubjectsEdit } from './features/Schedule'
 import { JournalHome, JournalEntry, LessonView, ReviewSession } from './features/Journal'
 import { QuizHome, QuizRun } from './features/Quiz'
 import More from './features/More'
+import { DecodingHome, DecodingLevel, DecodingRun } from './features/Decoding'
+import { GisHome } from './features/Gis'
+import { WebProject } from './features/WebProject'
+import { DisciplineHome, WeeklyReview } from './features/Discipline'
+import { Stats } from './features/Stats'
+import { Notifications } from './features/Notifications'
+import { useReminders } from './core/notify'
+import type { Settings } from './db/db'
+
+function Reminders({ s }: { s: Settings }) { useReminders(s); return null }
 
 const TABS = [
   { to: '/today', fr: "Aujourd'hui", ru: 'Сегодня', icon: '◉' },
@@ -42,11 +52,22 @@ export default function App() {
   else if (path.startsWith('/quiz/run')) view = <QuizRun q={q} />
   else if (path.startsWith('/quiz')) view = <QuizHome />
   else if (path.startsWith('/more')) view = <More />
+  else if (path.startsWith('/decoding/level')) view = <DecodingLevel q={q} />
+  else if (path.startsWith('/decoding/run')) view = <DecodingRun q={q} />
+  else if (path.startsWith('/decoding')) view = <DecodingHome />
+  else if (path.startsWith('/gis')) view = <GisHome />
+  else if (path.startsWith('/web')) view = <WebProject />
+  else if (path.startsWith('/discipline')) view = <DisciplineHome />
+  else if (path.startsWith('/weekly')) view = <WeeklyReview />
+  else if (path.startsWith('/stats')) view = <Stats />
+  else if (path.startsWith('/notifications')) view = <Notifications />
   else view = <Today />
 
-  const active = TABS.find((t) => path.startsWith(t.to) || (t.to === '/journal' && path.startsWith('/review')))?.to ?? '/today'
+  const MORE = ['/decoding', '/gis', '/web', '/discipline', '/weekly', '/stats', '/notifications']
+  const active = TABS.find((t) => path.startsWith(t.to) || (t.to === '/journal' && path.startsWith('/review')) || (t.to === '/more' && MORE.some((x) => path.startsWith(x))))?.to ?? '/today'
   return (
     <AppCtx.Provider value={{ lang, settings, subjects }}>
+      <Reminders s={settings} />
       <main>{view}</main>
       <nav className="fixed bottom-0 inset-x-0 bg-bg/95 backdrop-blur border-t border-line safe-bottom z-20">
         <div className="max-w-lg mx-auto grid grid-cols-5">
