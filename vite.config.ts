@@ -12,6 +12,7 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
+        id: './',
         name: 'Coach Officier',
         short_name: 'Coach',
         description: 'Coach personnel quotidien — élève-officier topographe',

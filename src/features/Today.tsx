@@ -9,6 +9,7 @@ import { dueReviews } from '../core/srs'
 import { useNow } from '../core/useNow'
 import { go } from '../core/router'
 import { Btn, Card, Label, Screen, Check, Dot, inputCls } from '../ui/kit'
+import { InstallCard } from '../ui/InstallCard'
 
 type Action =
   | { k: 'sleep' } | { k: 'blocked' } | { k: 'chooseEnd' } | { k: 'inClass' } | { k: 'slot' } | { k: 'sport' }
@@ -79,6 +80,8 @@ export default function Today() {
             : tr(`Rappel 21h45 : prépare-toi au coucher.`, `Напоминание 21:45: готовься ко сну.`)}
         </div>
       )}
+
+      <InstallCard />
 
       <PrimaryAction a={action} plan={plan} log={log} nextClassName={nextClass ? `${sub(nextClass.subjectId).name} · ${nextClass.start}` : ''} />
 

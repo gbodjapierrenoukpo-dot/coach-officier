@@ -3,6 +3,7 @@ import { db, exportAll, importAll, type Settings } from '../db/db'
 import { useApp, useT } from '../core/i18n'
 import { today } from '../core/time'
 import { Btn, Card, Label, Screen, Field, inputCls } from '../ui/kit'
+import { InstallCard } from '../ui/InstallCard'
 
 const SOON = [
   ['Déchiffrement topographique', 'Топографическое дешифрирование'],
@@ -35,6 +36,8 @@ export default function More() {
 
   return (
     <Screen sub={tr('Réglages', 'Настройки')} title={tr('Plus', 'Ещё')}>
+      <InstallCard always />
+
       <Card>
         <Label>{tr('Langue', 'Язык')}</Label>
         <div className="grid grid-cols-2 gap-2">
